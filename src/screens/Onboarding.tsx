@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Bell, Shield, ArrowRight, Eye, Smartphone, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import { requestNotificationPermission, getNotificationPermission, initNotifications } from '../data/notifications';
 
@@ -74,7 +74,7 @@ export function PermissionPrimer({ onContinue, onSkip }: { onContinue: () => voi
     // 1. Request geolocation permission
     setLocationStatus('requesting');
     try {
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve) => {
         navigator.geolocation.getCurrentPosition(
           () => { setLocationStatus('granted'); resolve(); },
           (err) => {

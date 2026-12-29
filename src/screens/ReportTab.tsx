@@ -6,6 +6,8 @@ import L from 'leaflet';
 import { CategoryChip, SeveritySlider, IssueCard } from '../components/ui';
 import { categories, duplicateCandidates, getCategoryById, reverseGeocode } from '../data/mockData';
 import type { ReportDraft, PrivacyMode } from '../types';
+import { validateImageFile } from '../utils/image';
+import { stripExif } from '../data/db';
 
 function pinIcon(): L.DivIcon {
   return L.divIcon({
@@ -69,12 +71,29 @@ export function ReportCamera({ onCapture, onCancel }: {
 
   const handleRetake = useCallback(() => { setCaptured(null); }, []);
 
+  const [galleryError, setGalleryError] = useState<string | null>(null);
   const handleGallerySelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = '';
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setGalleryError(validationError);
+      return;
+    }
+    setGalleryError(null);
     const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === 'string') setCaptured(reader.result); };
-    reader.readAsDataURL(file);
+    reader.onerror = () => setGalleryError('Could not read the selected image.');
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setGalleryError('Could not read the selected image.');
+        return;
+      }
+      // Re-encode immediately so gallery photos never keep GPS/EXIF metadata.
+      stripExif(reader.result)
+        .then(setCaptured)
+        .catch(() => setGalleryError('Could not remove image metadata. Please choose another photo.'));
+    };
+    reader.readAsDataURL(file!);
   }, []);
 
   // Photo captured — show preview
@@ -169,7 +188,8 @@ export function ReportCamera({ onCapture, onCancel }: {
         <button onClick={() => fileInputRef.current?.click()} className="w-12 h-12 rounded-xl bg-slate-700 flex items-center justify-center" aria-label="Import from gallery">
           <Camera size={20} className="text-white/60" />
         </button>
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={handleGallerySelect} className="hidden" aria-hidden="true" />
+        <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleGallerySelect} className="hidden" aria-hidden="true" />
+        {galleryError && <p role="alert" className="absolute bottom-24 left-4 right-4 text-center text-xs text-red-300 bg-black/70 rounded-lg px-3 py-2">{galleryError}</p>}
         <button onClick={handleCapture} disabled={cameraStatus !== 'active'}
           className="rounded-full bg-white border-4 border-slate-300 active:scale-90 transition-transform flex items-center justify-center disabled:opacity-50"
           style={{ width: 72, height: 72 }} aria-label="Take photo">

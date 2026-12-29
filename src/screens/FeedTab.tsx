@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { List, CheckCircle2, AlertCircle, Clock, ThumbsUp, MapPin, TrendingUp } from 'lucide-react';
-import { StatusChip, IssueCard, EmptyState, Skeleton } from '../components/ui';
+import { StatusChip, IssueCard, EmptyState } from '../components/ui';
 import { issues, getCategoryById, getTimeAgo } from '../data/mockData';
 import type { Issue } from '../types';
 

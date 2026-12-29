@@ -39,8 +39,8 @@ export function CategoryIcon({ categoryId, size = 20 }: { categoryId: string; si
 }
 
 // ─── Issue Card ───────────────────────────────────────────
-export function IssueCard({ issue, compact = false, onTap, onFollow }: {
-  issue: Issue; compact?: boolean; onTap?: () => void; onFollow?: () => void;
+export function IssueCard({ issue, compact = false, onTap }: {
+  issue: Issue; compact?: boolean; onTap?: () => void;
 }) {
   const cat = getCategoryById(issue.categoryId);
   const gradient = getPhotoGradient(Math.abs(hashCode(issue.id)));

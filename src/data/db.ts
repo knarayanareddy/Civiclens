@@ -3,8 +3,6 @@ import { openDB, type IDBPDatabase } from 'idb';
 const DB = 'civiclens';
 const VER = 1;
 
-type Stores = 'issues' | 'users' | 'sessions' | 'photos' | 'settings' | 'audit_log';
-
 let _db: IDBPDatabase | null = null;
 
 async function getDB(): Promise<IDBPDatabase> {
@@ -94,44 +92,95 @@ export async function dbGetPhotosForIssue(issueId: string) {
 
 // ─── EXIF Stripping ──────────────────────────────────────
 // Canvas.toDataURL() strips all EXIF metadata. This is a real production technique.
+// Fail closed: if the image cannot be decoded or re-encoded, reject the photo
+// rather than storing the original bytes (which may contain GPS/location data).
 export function stripExif(dataUrl: string): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    const fail = (reason: string) => reject(new Error(`Could not strip image metadata: ${reason}`));
+    if (typeof document === 'undefined' || typeof Image === 'undefined') {
+      fail('browser image APIs unavailable');
+      return;
+    }
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) ctx.drawImage(img, 0, 0);
-      // toDataURL('image/jpeg') strips EXIF — no orientation, no GPS, no camera metadata
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
+      try {
+        if (!img.naturalWidth || !img.naturalHeight) {
+          fail('image has no dimensions');
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          fail('canvas unavailable');
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        // toDataURL('image/jpeg') strips EXIF — no orientation, no GPS, no camera metadata
+        const out = canvas.toDataURL('image/jpeg', 0.85);
+        if (!out.startsWith('data:image/jpeg')) {
+          fail('re-encode did not produce JPEG');
+          return;
+        }
+        resolve(out);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : 'canvas failed');
+      }
     };
-    img.onerror = () => resolve(dataUrl); // fallback if canvas fails
+    img.onerror = () => fail('image decode failed');
     img.src = dataUrl;
   });
 }
 
 // ─── Session / Auth ───────────────────────────────────────
+// Client-side demo auth only. This token is not a real access-control
+// credential; production authorization must happen on the server.
+const TOKEN_KEY = 'civiclens_token';
+
+function readSessionToken(): string | null {
+  try {
+    const current = sessionStorage.getItem(TOKEN_KEY);
+    if (current) return current;
+    // Migrate tokens left in localStorage by older builds, then remove them.
+    const legacy = localStorage.getItem(TOKEN_KEY);
+    if (legacy) {
+      sessionStorage.setItem(TOKEN_KEY, legacy);
+      localStorage.removeItem(TOKEN_KEY);
+      return legacy;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearSessionToken() {
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+}
+
 export async function dbCreateSession(user: any) {
   const token = `sess_${Date.now()}_${crypto.getRandomValues(new Uint8Array(16)).join('')}`;
   await (await getDB()).put('sessions', { token, userId: user.id, createdAt: Date.now(), expiresAt: Date.now() + 86400000 });
-  localStorage.setItem('civiclens_token', token);
+  try { sessionStorage.setItem(TOKEN_KEY, token); } catch { /* ignore */ }
+  try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
   return token;
 }
 export async function dbGetSession(): Promise<any> {
-  const token = localStorage.getItem('civiclens_token');
+  const token = readSessionToken();
   if (!token) return null;
   const sess = await (await getDB()).get('sessions', token);
   if (!sess || sess.expiresAt < Date.now()) {
-    localStorage.removeItem('civiclens_token');
+    clearSessionToken();
     return null;
   }
   return sess;
 }
 export async function dbDestroySession() {
-  const token = localStorage.getItem('civiclens_token');
+  const token = readSessionToken();
   if (token) await (await getDB()).delete('sessions', token);
-  localStorage.removeItem('civiclens_token');
+  clearSessionToken();
 }
 
 // ─── Rate Limiting ───────────────────────────────────────

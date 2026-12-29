@@ -1,4 +1,4 @@
-import type { Category, Issue, AppNotification, IssueEvent, User, MapFilters, ReportDraft, IssueStatus } from '../types';
+import type { Category, Issue, AppNotification, IssueEvent, User, MapFilters } from '../types';
 
 // ─── Storage helpers ──────────────────────────────────────
 const STORAGE_PREFIX = 'civiclens_';

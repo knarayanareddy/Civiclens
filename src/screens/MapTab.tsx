@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { MapPin, Filter, List, X, MapPinned, Navigation, Plus, Search } from 'lucide-react';
-import { StatusChip, FilterChip, IssueCard, BottomSheet, PhotoPlaceholder } from '../components/ui';
+import { MapPin, Filter, List, X, MapPinned, Navigation } from 'lucide-react';
+import { StatusChip, FilterChip, IssueCard, BottomSheet } from '../components/ui';
 import { issues, categories, defaultFilters, getCategoryById, getUserLocation, getTimeAgo } from '../data/mockData';
 import type { MapFilters, Issue, IssueStatus } from '../types';
 

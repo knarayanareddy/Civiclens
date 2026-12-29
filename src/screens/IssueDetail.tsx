@@ -137,7 +137,7 @@ function OptionsMenu({ onClose, onReportAbuse }: { onClose: () => void; onReport
         <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-3" />
         {[
           { label: 'Copy issue link', icon: Link, action: () => { navigator.clipboard?.writeText(window.location.href); onClose(); } },
-          { label: 'Open in maps', icon: MapPin, action: () => { window.open('https://maps.google.com', '_blank'); onClose(); } },
+          { label: 'Open in maps', icon: MapPin, action: () => { window.open('https://maps.google.com', '_blank', 'noopener,noreferrer'); onClose(); } },
           { label: 'Report abuse', icon: AlertTriangle, action: () => { onReportAbuse(); onClose(); } },
           { label: 'Cancel', icon: ChevronRight, action: onClose },
         ].map(item => (
@@ -234,8 +234,9 @@ export function IssueDetailScreen({
   const issueIndex = Math.abs(issueId.charCodeAt(5));
   const effectiveVoteCount = issue.voteCount + (hasVoted ? 1 : 0);
 
+  const appOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   const handleCopyLink = () => {
-    const url = `https://civiclens.app/issues/${issueId}`;
+    const url = `${appOrigin}/issues/${encodeURIComponent(issueId)}`;
     navigator.clipboard?.writeText(url).catch(() => {});
     setCopied(true);
     setTimeout(() => { setCopied(false); setShowShareSheet(false); }, 1500);
@@ -335,7 +336,7 @@ export function IssueDetailScreen({
               <p className="text-sm font-medium text-slate-700 truncate">{issue.address}</p>
               <p className="text-[10px] text-slate-400">{issue.lat.toFixed(4)}, {issue.lng.toFixed(4)}</p>
             </div>
-            <button onClick={() => window.open(`https://www.google.com/maps?q=${issue.lat},${issue.lng}`, '_blank')}
+            <button onClick={() => window.open(`https://www.google.com/maps?q=${issue.lat},${issue.lng}`, '_blank', 'noopener,noreferrer')}
               className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center active:bg-slate-50"
               aria-label="Open in maps">
               <ExternalLink size={14} className="text-slate-500" />
@@ -438,7 +439,7 @@ export function IssueDetailScreen({
                   {copied ? <><CheckCircle2 size={14} className="text-green-500" /> Copied!</> : <><Copy size={14} /> Copy link</>}
                 </button>
                 <button onClick={() => {
-                  const url = `https://civiclens.app/issues/${issueId}`;
+                  const url = `${appOrigin}/issues/${encodeURIComponent(issueId)}`;
                   const text = `${issue.title} — ${issue.status} on CivicLens`;
                   if (navigator.share) {
                     navigator.share({ title: text, url }).catch(() => {});
