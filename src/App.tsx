@@ -28,7 +28,6 @@ import { NotificationsScreen } from './screens/NotificationsTab';
 import { ProfileHome, PrivacySettings, NotificationPrefs, HelpScreen, StaffLogin, StaffQueue, StaffIssueDetail, ExportDataScreen, AccessibilityScreen, ReportAbuseScreen } from './screens/ProfileTab';
 import { IssueDetailScreen } from './screens/IssueDetail';
 import { mockUser, getUserLocation, loadState, saveState, getCategoryById, issues as allIssues } from './data/mockData';
-import { dbInitIfEmpty, dbCreateSession, dbGetSession, dbDestroySession, checkRateLimit, dbExportAllData, dbDeleteAllUserData, dbStorePhoto } from './data/db';
 import { notifySubmitSuccess, notifyStatusChange } from './data/notifications';
 import { submitIssueToOpen311 } from './data/open311';
 import type { TabName, ReportDraft } from './types';

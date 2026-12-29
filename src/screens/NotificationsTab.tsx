@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Bell, RefreshCw, ArrowRight, CheckCircle2, MessageCircle, Merge, MapPin, Megaphone, Trash2 } from 'lucide-react';
-import { EmptyState, Skeleton } from '../components/ui';
+import { Bell, RefreshCw, ArrowRight, MessageCircle, Merge, Megaphone } from 'lucide-react';
+import { EmptyState } from '../components/ui';
 import { notifications, getTimeAgo } from '../data/mockData';
 import type { AppNotification } from '../types';
 
